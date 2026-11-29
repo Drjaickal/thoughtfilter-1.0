@@ -1,0 +1,54 @@
+
+# Python environments
+.venv/
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Model weights and adapters
+model/
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.gguf
+
+# Private datasets
+dataset/raw/
+dataset/processed/
+dataset/evaluation/
+
+# Training logs and outputs
+logs/
+outputs/
+runs/
+wandb/
+
+# Evaluation artifacts (review before publishing)
+evaluation/*.json
+evaluation/*.jsonl
+
+# Environment and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+credentials/
+
+# IDE and operating system
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Temporary files
+*.tmp
+*.bak
+*.swp
+*.log
