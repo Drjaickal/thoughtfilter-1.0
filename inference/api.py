@@ -6,6 +6,11 @@ Base: Qwen/Qwen3-4B
 Adapter: Experiment 02
 """
 
+import hmac
+import os
+
+from dotenv import load_dotenv
+from fastapi import Depends, FastAPI, Header, HTTPException
 import gc
 import logging
 import threading
@@ -14,7 +19,6 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 import torch
-from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field, field_validator
 from transformers import (
     AutoModelForCausalLM,
@@ -29,6 +33,9 @@ from peft import PeftModel
 # --------------------------------------------------
 
 ROOT = Path(__file__).resolve().parents[1]
+load_dotenv(ROOT / ".env")
+
+THOUGHTFILTER_API_KEY = os.getenv("THOUGHTFILTER_API_KEY")
 
 MODEL_ID = "Qwen/Qwen3-4B"
 
@@ -243,7 +250,29 @@ class RewriteResponse(BaseModel):
     model: str
     generation_time_seconds: float
 
+def verify_api_key(
+    authorization: str | None = Header(default=None),
+):
+    if not THOUGHTFILTER_API_KEY:
+        raise HTTPException(
+            status_code=503,
+            detail="Inference authentication is not configured.",
+        )
 
+    parts = authorization.split(" ", 1) if authorization else []
+
+    if (
+        len(parts) != 2
+        or parts[0].lower() != "bearer"
+        or not hmac.compare_digest(
+            parts[1].strip(),
+            THOUGHTFILTER_API_KEY,
+        )
+    ):
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid or missing API credentials.",
+        )
 # --------------------------------------------------
 # ROUTES
 # --------------------------------------------------
@@ -271,6 +300,7 @@ def health():
 @app.post(
     "/rewrite",
     response_model=RewriteResponse,
+    dependencies=[Depends(verify_api_key)],
 )
 def rewrite(request: RewriteRequest):
 
